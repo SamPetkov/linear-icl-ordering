@@ -1,7 +1,7 @@
 cff-version: 1.2.0
 message: "Please cite this paper when using the results or their formalization."
 type: software
-title: "When Alignment Raises Test Error in Linear In-Context Learning — Lean proofs and accompanying code"
+title: "When Matching Task Covariances Raises Test Error in Linear In-Context Learning — Lean proofs and accompanying code"
 authors:
   - family-names: "Petkov"
     given-names: "Samuil"
@@ -10,7 +10,7 @@ repository-code: "https://github.com/SamPetkov/linear-icl-ordering"
 license: Apache-2.0
 preferred-citation:
   type: unpublished
-  title: "When Alignment Raises Test Error in Linear In-Context Learning"
+  title: "When Matching Task Covariances Raises Test Error in Linear In-Context Learning"
   authors:
     - family-names: "Petkov"
       given-names: "Samuil"

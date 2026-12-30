@@ -8,7 +8,7 @@
 \definecolor{pine}{HTML}{006051}
 \definecolor{wine}{HTML}{78283A}
 \usepackage[colorlinks=true,linkcolor=navy,citecolor=pine,urlcolor=wine,
-pdftitle={When Alignment Raises Test Error in Linear In-Context Learning},
+pdftitle={When Matching Task Covariances Raises Test Error in Linear In-Context Learning},
 pdfauthor={Samuil Petkov}]{hyperref}
 \emergencystretch=2em
 \clubpenalty=8000
@@ -33,7 +33,7 @@ pdfauthor={Samuil Petkov}]{hyperref}
 \begin{document}
 \thispagestyle{plain}
 \begin{center}
-{\LARGE\bfseries When Alignment Raises Test Error\\[2pt] in Linear In-Context Learning\par}
+{\LARGE\bfseries When Matching Task Covariances Raises Test Error\\[2pt] in Linear In-Context Learning\par}
 \vspace{7pt}
 {\large Samuil Petkov\par}
 \vspace{2pt}
@@ -80,7 +80,7 @@ covariance. At fixed total test variance, moving test variance to a
 direction of lower cost reduces the predicted error.
 
 Write $d$ for the input dimension and $n$ for the number of pretraining
-prompts. The parameter matrix has $d(d+1)$ entries. When
+prompts. The parameter matrix has $d(d+1)$ entries. For
 $\tau=n/d^2>1$, Letey et al.\ prove that the costs decrease as the
 training eigenvalues increase. They conjecture the same ordering for
 $0<\tau<1$ \cite[Appendix D, p.~30]{letey}. We show that when the
@@ -144,7 +144,7 @@ and the mean squared label. Among least-squares fits on the training
 prompts, choose the matrix $\Gamma$ of smallest Frobenius norm. This is
 the limit of ridge regression as the penalty goes to zero.
 
-All results below concern the
+The ordering theorems below concern the
 \emph{deterministic error formula}. Transferring an error comparison to
 a random trained predictor uses the high-dimensional approximation
 of \cite[Appendices B and C]{letey}. We do not prove a finite-sample
@@ -188,8 +188,9 @@ For two test covariances of equal trace the first term cancels, leaving
 \end{equation}
 Here $K(C)$ assigns $K(x_i)$ to the corresponding eigenvector of $C$.
 If the test covariance is diagonal in this basis, each term in the trace
-is a test variance multiplied by the corresponding cost. The conjectured
-ordering is therefore $K(x)\le K(z)$ for each pair of
+is a test variance multiplied by the corresponding cost. Letey et al.\ call $d^{-1}\tr[T K(C)]$ the
+misalignment. Our question is which orientation of $T$ minimizes
+that quantity at fixed eigenvalues. The conjectured ordering is $K(x)\le K(z)$ for each pair of
 training eigenvalues $x>z$.
 
 \newpage
@@ -321,8 +322,8 @@ For the example in the introduction, take
 The eigenvalues are positive and distinct, $2-x_i=x_{d+1-i}$ and
 $\Var(x)=(1-d^{-2})/12$. The lower bound in \eqref{eq:gap} therefore
 is at least $343\,\tau/94208$ in every dimension $d\ge2$.
-The two tests thus differ even in the proportional limit, although
-the eigenvalues of their covariance matrices agree.
+The two tests thus differ even in the proportional limit. Appendix~\ref{app:test}
+compares them on trained predictors.
 
 \section{Where the ordering changes}\label{sec:small}
 
@@ -588,7 +589,7 @@ For simple empirical spectra they give the equivalence in
 Theorem~\ref{th:fixed}. Lean also checks the extension to a weighted spectrum and
 the two distinct zeros in the example above. An independent calculation
 using rational arithmetic differentiates \eqref{eq:fixed} directly.
-The plotted curves are numerical.
+The curves and training experiment are numerical and outside Lean.
 
 \paragraph{Lean proofs and examples.} \href{https://github.com/SamPetkov/linear-icl-ordering}{\texttt{github.com/SamPetkov/linear-icl-ordering}}.
 
@@ -653,4 +654,67 @@ M.~Letey, Y.~M.~Lu, C.~Pehlevan and J.~Zavatone-Veth.
 Sequential correlations change in-context learning: effective context
 length and architectural mismatch. \arx{2607.03660} (2026).
 \end{thebibliography}
+\newpage
+\appendix
+\section{A check with trained predictors}\label{app:test}
+
+How large must the dimension be before the sign in Corollary~\ref{cor:gap}
+is visible in training runs? We use its midpoint grid and take
+$k=d$, $\ell=8d$ and $n=d^2/16$. For each run we draw a new task pool
+and new training prompts, then fit the minimum-norm matrix $\Gamma$
+of Section~\ref{sec:cost}. We compare the two test distributions on
+\emph{the same fitted predictor}. The only randomness left in the
+reported gap comes from training.
+
+\begin{center}
+\includegraphics[width=.98\linewidth]{finite-size.pdf}
+\end{center}
+\begingroup\small\noindent
+\textbf{Figure 2.} Mean test error on $C$ minus mean test error on $2I-C$.
+Points show averages over $2048,1024,512,256,128$ independent fits,
+respectively. Bars are approximate pointwise 95\% Student intervals for the means.
+Dashed curves give \eqref{eq:risk} evaluated on the corresponding finite
+spectra. The vertical scale is multiplied by $1000$.\par\endgroup
+
+\paragraph{Averaging over the test prompt.}
+We can integrate out the test examples exactly. Write $\Gamma=(G,g)$,
+where $G$ consists of the first $d$ columns. Set
+$z=(d/\ell)\sum_i a_i u_i$ and $r=\ell^{-1}\sum_i a_i^2$.
+For a fresh task $w\sim N(0,T)$, Gaussian fourth moments give
+\[
+ \mathbb E[zw^\top]=T,\qquad
+ \mathbb E[zz^\top]=(1+1/\ell)T+\delta I.
+\]
+Indeed, conditional on $w$, each $d a_i u_i$ has mean $w$ and
+covariance $ww^\top+(\lVert w\rVert^2+d\rho)I$.
+The mixed terms with $r$ vanish by simultaneous sign reversal of
+the task and the label noises. The law of $r$ depends only on the
+spectrum of $T$, which is the same in both tests. Averaging the squared
+prediction error over the query and subtracting therefore gives
+\[
+ \mathcal E_\Gamma(C)-\mathcal E_\Gamma(2I-C)
+ =\frac{2}{d}\tr\!\left[(C-I)
+ \left((1+1/\ell)G^\top G-G-G^\top\right)\right].
+\]
+
+\paragraph{Generating training prompts.}
+For each task in a prompt, set $S=\lVert w\rVert^2/d+\rho$ and draw
+$a\sim\chi_\ell^2/\ell$. Gaussian conditioning on the labels gives
+\[
+ r=Sa,\qquad z\mid w,a\sim N\!\left(aw,
+ \frac{dSa}{\ell}\left(I-\frac{ww^\top}{dS}\right)\right).
+\]
+We use this law to avoid storing the inputs. As a check at $d=16$ we
+also generated all inputs in 512 additional fits per noise level.
+
+\paragraph{Size of the effect.}
+For $\rho=3$, $d=32$ is the first size tested at which the interval
+excludes zero. The predicted gap lies above the intervals through
+$d=96$. At $d=128$ the
+mean gap is $0.00453$ with interval $[0.00388,0.00518]$, against
+a prediction of $0.00430$. The reflected test gives lower error in
+115 of 128 fits. With noiseless labels the gap is negative in all
+128 fits. The experiment concerns one training ratio and one family
+of spectra. It illustrates the reversal without estimating the
+cutoff in Theorem~\ref{th:fixed}.
 \end{document}
