@@ -1,0 +1,9 @@
+Finite-ratio check, d = 4, kappa = 1, s = 32
+tau = 4751508803/103612489920 and risk gap = 738505603270304780799345448536276129996986619281/243629629925125399795821592082558788303909400665440
+Rounded values 0.04585845593198925 0.003031263494088422
+At rho = 5/3, s = 10^6, d = 4, both pair signs occur
+Short-context ordering verified for 78 rational cases
+All exact checks passed
+Fixed-ratio example 9/16 bottom gap 41/840 last gap -157/240
+Fixed-ratio example 9/16 bottom gap 96/833 last gap 0
+Fixed-ratio right endpoint at 285/7, bottom gap -1469046897201/1149047613700

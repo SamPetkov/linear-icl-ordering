@@ -1,0 +1,656 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amsthm,newtxtext,newtxmath}
+\usepackage[textwidth=154mm,top=23mm,bottom=23mm,headheight=15pt]{geometry}
+\usepackage{microtype,fancyhdr,xcolor,graphicx}
+\definecolor{navy}{HTML}{174A82}
+\definecolor{pine}{HTML}{006051}
+\definecolor{wine}{HTML}{78283A}
+\usepackage[colorlinks=true,linkcolor=navy,citecolor=pine,urlcolor=wine,
+pdftitle={When Alignment Raises Test Error in Linear In-Context Learning},
+pdfauthor={Samuil Petkov}]{hyperref}
+\emergencystretch=2em
+\clubpenalty=8000
+\widowpenalty=8000
+\displaywidowpenalty=8000
+\raggedbottom
+\setlength{\parskip}{2pt}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\textsc{S. Petkov}}
+\fancyhead[R]{\small\textit{Spectral Ordering in Linear In-Context Learning}}
+\fancyfoot[C]{\small\thepage}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\newcommand{\av}[1]{\left\langle #1\right\rangle}
+\newcommand{\tr}{\operatorname{tr}}
+\newcommand{\Var}{\operatorname{Var}}
+\newcommand{\Cov}{\operatorname{Cov}}
+\newcommand{\arx}[1]{\href{https://arxiv.org/abs/#1}{arXiv:#1}}
+\allowdisplaybreaks[2]
+\begin{document}
+\thispagestyle{plain}
+\begin{center}
+{\LARGE\bfseries When Alignment Raises Test Error\\[2pt] in Linear In-Context Learning\par}
+\vspace{7pt}
+{\large Samuil Petkov\par}
+\vspace{2pt}
+{\small \'Ecole normale sup\'erieure, Universit\'e PSL, Paris, France\par}
+{\small\href{mailto:samuil.petkov@ens.psl.eu}{\texttt{samuil.petkov@ens.psl.eu}}\par}
+\vspace{3pt}
+{\small 30 December 2026\par}
+\end{center}
+\begin{abstract}
+In linear in-context learning, a model can have lower predicted error
+when the largest test variances lie along the directions of least
+training variance. We give a counterexample to the spectral ordering
+conjecture of Letey and coauthors within their deterministic error
+formula. For context length $\alpha d$ and $\tau d^2$ training prompts in
+dimension $d\ge 2$, we determine exactly when noise can reverse the entire
+ordering. With distinct training eigenvalues of mean one and
+$0<\tau<1$, reversal is possible if and only if $\alpha>2$ and
+$\tau<(\alpha-2)/(2\alpha-2)$. In this range every sufficiently large
+noise variance works. One pair can change order at least twice as noise increases.
+\end{abstract}
+\noindent\textbf{MSC 2020.} 68T07, 62J05, 60B20.\quad
+\textbf{Keywords.} Linear attention, task covariance, spectral bias.
+
+\section{Two tests of the same model}
+
+Consider a family of linear regression problems. Each task has its own
+vector of regression coefficients. The covariance of those vectors
+describes how much the tasks vary along different directions. We can test the model on the same distribution of
+tasks, or reassign the same variances to the same directions in
+reverse order. Which test gives the smaller mean squared error?
+
+In this form of in-context learning the model receives several labelled
+examples of a new task in a single prompt. It predicts the label of a new
+input without updating its parameters.
+Both the range of functions it can learn and the number of distinct
+tasks it sees during pretraining matter for this prediction
+\cite{garg,raventos}. Linear attention allows an analysis of the trained
+predictor \cite{zhang} and of the joint limit of dimension, context
+length and training sample size \cite{lu}.
+Letey, Zavatone-Veth, Lu and Pehlevan \cite{letey} allow the covariance
+of the regression coefficients to change between training and testing.
+Their error formula assigns a cost to each eigenvector of the training
+covariance. At fixed total test variance, moving test variance to a
+direction of lower cost reduces the predicted error.
+
+Write $d$ for the input dimension and $n$ for the number of pretraining
+prompts. The parameter matrix has $d(d+1)$ entries. When
+$\tau=n/d^2>1$, Letey et al.\ prove that the costs decrease as the
+training eigenvalues increase. They conjecture the same ordering for
+$0<\tau<1$ \cite[Appendix D, p.~30]{letey}. We show that when the
+training prompts are relatively scarce and the labels sufficiently
+noisy, the costs can \emph{increase} across the entire spectrum.
+
+For example, take a training covariance $C$ with eigenvalues evenly
+spaced from $1/2$ to $3/2$. Compare the two test covariances
+$C$ and $2I-C$. They have the same eigenvalues in reverse order.
+For contexts of length $8d$, at least $d$ available tasks,
+label noise variance $3$ and $0<\tau\leq 1/16$, the second test
+has smaller predicted error. The gap stays positive as $d$ grows with
+$\tau$ fixed. Section~\ref{sec:finite} proves this claim.
+With the same context length, the exact upper cutoff for reversing
+all pairs is $\tau=3/7$ (Section~\ref{sec:cut}).
+
+Noise can make interpolation costly in high-dimensional regression
+\cite{hastie}. In kernel regression, the position of a target in the
+kernel spectrum influences which components are learned first
+\cite{canatar}. Related calculations study changes in the input
+distribution in kernel and random-feature models \cite{ood,trip}.
+Here we vary the distribution of the regression tasks and
+keep the input law fixed. Nonlinear tasks change the effective
+signal and noise \cite{nonlinear}.
+Correlations between examples within a prompt can likewise change its
+effective length \cite{sequence}. The sharp boundary of two examples
+per input coordinate proved in Section~\ref{sec:context} concerns
+independent examples.
+
+\newpage
+\section{The directional cost}\label{sec:cost}
+
+A prompt comes from a task vector $w$ and consists of independent inputs
+$u_i\sim N(0,I/d)$ with labels $u_i^\top w+\xi_i$, where the noises
+$\xi_i\sim N(0,\rho)$ are independent of each other and of the inputs
+and tasks. The pretraining pool contains $k$ independent draws from
+$N(0,C)$. Each prompt uses a uniformly sampled member of this pool.
+A test prompt uses a fresh draw from $N(0,T)$. Write $\ell$ for the
+number of labelled examples per prompt, and set
+\[
+  \alpha=\ell/d,\qquad \kappa=k/d,\qquad \tau=n/d^2.
+\]
+We take $\alpha,\kappa>0$, $0<\tau<1$ and $\rho\geq0$. Both covariance
+matrices have trace $d$. For a spectral variable $x$ we write
+$\av{f(x)}=d^{-1}\sum_{i=1}^d f(x_i)$, where $x_i$ are the
+eigenvalues of $C$. Thus $\av{x}=1$. The same notation applies to
+integration against a bounded limiting spectral distribution of mean one.
+
+The reduced linear attention model \cite[Eqs.~(8)--(11)]{letey} compresses
+the labelled context into $d+1$ numbers. With $a_i=u_i^\top w+\xi_i$
+the label of example $i$, it predicts the response at $u$ by
+\[
+ \widehat a=u^\top\Gamma
+ \begin{pmatrix}
+  (d/\ell)\sum_{i=1}^{\ell}a_i u_i\\
+  \ell^{-1}\sum_{i=1}^{\ell}a_i^2
+ \end{pmatrix}.
+\]
+Thus $\Gamma$ learns how to use the empirical input--label correlations
+and the mean squared label. Among least-squares fits on the training
+prompts, choose the matrix $\Gamma$ of smallest Frobenius norm. This is
+the limit of ridge regression as the penalty goes to zero.
+
+All results below concern the
+\emph{deterministic error formula}. Transferring an error comparison to
+a random trained predictor uses the high-dimensional approximation
+of \cite[Appendices B and C]{letey}. We do not prove a finite-sample
+error bound for the predictor.
+
+The result of fitting the model enters the calculation through two
+positive numbers. One accounts for using a finite task pool, the other
+for fitting a finite number of prompts. In the notation of
+\cite[Eqs.~(16)--(22), (C.7)--(C.8)]{letey},
+write $t$ for the effective ridge $\widetilde\lambda$ and
+$\delta=(1+\rho)/\alpha$ for the noise due to finite context.
+The effective noise is $\sigma=t+\delta$.
+The number $A$ rescales the training variances to account for the finite
+task pool. The function $F$ describes the inverse of the resulting
+shifted covariance along each eigenvector. The scalar $A$ and the
+normalized trace $M$ satisfy
+\begin{equation}\label{eq:fixed}
+ F(x)=\frac{1}{Ax+\sigma},\qquad M=\av{F(x)},\qquad
+ A=1-\frac{1-\sigma M}{\kappa},\qquad tM=1-\tau .
+\end{equation}
+The derivative $F'$ is taken with respect to $\sigma$ at fixed spectrum
+and $\kappa$, including the variation of $A$ through the first three
+relations. The last relation selects the value of $\sigma$ at which
+we evaluate the derivative. In particular $A'=(M+\sigma M')/\kappa$,
+as in \cite[Eq.~(D.2)]{letey}. This follows by the product rule from
+\eqref{eq:fixed}. The factor $\sigma$ multiplying $M'$ is absent in
+the expanded derivative in their Eq.~(C.2). Define
+\begin{equation}\label{eq:q}
+ q=\frac{\rho+\sigma-\sigma^2 M-t(1-2\sigma M-\sigma^2 M')}
+ {\tau-(1-2tM-t^2 M')},\qquad
+ K(x)=qF(x)+(qt-\sigma^2)F'(x).
+\end{equation}
+The cost $K$ matters because the dependence of the predicted test error on
+the task covariance takes a simple form. With test context length and
+noise fixed, Eqs.~(C.7)--(C.10) of \cite{letey} give one term depending
+only on the trace of $T$, and a second term $d^{-1}\tr[T K(C)]$.
+For two test covariances of equal trace the first term cancels, leaving
+\begin{equation}\label{eq:risk}
+ \mathcal E(T_1)-\mathcal E(T_2)
+ =\frac{1}{d}\tr\big[(T_1-T_2)K(C)\big].
+\end{equation}
+Here $K(C)$ assigns $K(x_i)$ to the corresponding eigenvector of $C$.
+If the test covariance is diagonal in this basis, each term in the trace
+is a test variance multiplied by the corresponding cost. The conjectured
+ordering is therefore $K(x)\le K(z)$ for each pair of
+training eigenvalues $x>z$.
+
+\newpage
+\section{A quadratic in the fraction of variance retained}
+
+The quantity $y_x=Ax/(Ax+\sigma)$ is the fraction of the spectral
+component at $x$ retained after shrinkage. To separate the dependence
+on $x$ from the dependence on the whole spectrum, let
+\[
+ s=\sigma/A,\qquad y_x=\frac{x}{x+s},\qquad
+ h=\av{y_x},\qquad \theta=\av{y_x(1-y_x)} .
+\]
+Then $A=1-h/\kappa$. Two more ratios measure respectively the
+contribution of the effective ridge to the noise and the sensitivity
+of $s$ to $\sigma$. We write
+\begin{equation}\label{eq:params}
+ v=\frac{t}{\sigma}=1-\varepsilon,\qquad
+ \varepsilon=\frac{\delta}{\sigma},\qquad
+ b=\frac{\kappa-h}{\kappa-h+\theta}.
+\end{equation}
+
+\begin{lemma}\label{lem:quad}
+Equations~\eqref{eq:fixed} have a unique solution with $A,t>0$.
+With
+\begin{equation}\label{eq:R}
+ R=\frac{\rho+\delta(2h-1)}{\delta(1-h)+t b\theta},
+\end{equation}
+the cost satisfies
+\begin{equation}\label{eq:quad}
+ vK(x)=(1-y_x)(1+\varepsilon R+vbR y_x).
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+Regard $h$ as a function of $s>0$. Since $s h'(s)=-\theta$, the
+function $\sigma(s)=s(1-h/\kappa)$ has derivative
+$A+\theta/\kappa>0$ on the interval $h<\kappa$. It ranges from zero
+to infinity there. On the subinterval $\sigma>\delta$, the product
+$(1-\delta/\sigma)(1-h)$ increases strictly from zero to one.
+This product is $tM$, so it equals $1-\tau$ at a unique point.
+
+Differentiation gives $d\log s/d\log\sigma=b$. Using
+$\sigma F(x)=1-y_x$ and differentiating both sides gives
+\[
+ -\sigma^2F'(x)=(1-y_x)(1-by_x),\qquad
+ -\sigma^2M'=1-h-b\theta .
+\]
+The numerator and denominator of $q$ in \eqref{eq:q} are therefore
+\[
+ N=\rho+\delta h+t b\theta,\qquad
+ D=v\big[\varepsilon(1-h)+v b\theta\big]>0.
+\]
+Thus $R=vq/\sigma-1$ and $R>-1$. Substituting for $F$ and $F'$ in
+\eqref{eq:q} proves \eqref{eq:quad}.
+\end{proof}
+
+For two distinct eigenvalues, subtracting \eqref{eq:quad} gives
+\begin{equation}\label{eq:pair}
+ \frac{v[K(x)-K(z)]}{y_x-y_z}
+ = R\big[vb(1-y_x-y_z)-\varepsilon\big]-1 .
+\end{equation}
+If $R\le 0$, the bracket is at least $-1$ and $R>-1$, so the
+right-hand side is strictly negative. If $R>0$, it decreases with
+$y_x+y_z$. Thus checking the two smallest distinct eigenvalues is
+enough to decide whether the conjectured ordering holds on the whole
+spectrum. Checking the two largest distinct eigenvalues decides
+whether every pair has the opposite strict ordering.
+
+\section{Reversal at finite ratios}\label{sec:finite}
+
+\begin{theorem}\label{th:finite}
+Suppose $\av{x}=1$, $0\le x\le2$ and
+\[
+  \rho=3,\qquad \alpha=8,\qquad \kappa\ge1,\qquad 0<\tau\le1/16 .
+\]
+Then for every $2\ge x>z\ge0$,
+\begin{equation}\label{eq:reverse}
+ v[K(x)-K(z)]\ge\frac{7}{120}(y_x-y_z)>0 .
+\end{equation}
+\end{theorem}
+\begin{proof}
+Here $\delta=1/2$. Equation~\eqref{eq:fixed} gives
+\[
+ \tau=h+\varepsilon(1-h)\ge h
+ \ge \left\langle \frac{x}{s+2}\right\rangle =\frac{1}{s+2}.
+\]
+It follows that $s\ge14$ and $0\le y_x\le1/8$.
+Since $\theta\le h$ and $\kappa\ge1$, both $b$ and $A$ are at
+least $1-h\ge15/16$. In particular $\sigma=As\ge105/8$, so
+$\varepsilon\le4/105<1/25$ and $v\ge24/25$.
+Using $t b\theta\le s h\le\av{x}=1$ in \eqref{eq:R} yields
+\[
+ R\ge \frac{3-1/2}{1/2+1}=\frac53.
+\]
+The right-hand side of \eqref{eq:pair} is thus bounded below by
+\[
+ \frac53\left(\frac{24}{25}\frac{15}{16}\frac34-\frac1{25}\right)-1
+ =\frac7{120}.
+\]
+\end{proof}
+
+\begin{corollary}\label{cor:gap}
+Under the assumptions of Theorem~\ref{th:finite}, the predicted
+error on fresh tasks drawn from $N(0,C)$ exceeds that on the reflected
+covariance whenever the spectrum is nonconstant. More precisely,
+\begin{equation}\label{eq:gap}
+ \mathcal E(C)-\mathcal E(2I-C)\ge
+ \frac{343}{5888}\,\tau\,\Var(x),\qquad \Var(x)=\av{(x-1)^2}.
+\end{equation}
+\end{corollary}
+\begin{proof}
+Both test covariances are positive semidefinite with trace $d$.
+By \eqref{eq:risk} the difference is $2\Cov(x,K(x))$. To bound it,
+use $\tau\le h+\varepsilon\le (1+8/15)/s$ and $s\ge14$ to obtain
+\[
+ \frac{y_x-y_z}{x-z}=\frac{1/s}{(1+x/s)(1+z/s)}
+ \ge\frac{15\tau}{23}\frac{49}{64}.
+\]
+For independent draws $x,z$ from the spectral distribution,
+$2\Cov(x,K(x))$ is the expectation of $(x-z)(K(x)-K(z))$.
+Apply \eqref{eq:reverse}, use $v\le1$, and observe that the
+expectation of $(x-z)^2$ is $2\Var(x)$.
+\end{proof}
+
+For the example in the introduction, take
+\[
+ x_i=\frac12+\frac{i-1/2}{d},\qquad i=1,\ldots,d.
+\]
+The eigenvalues are positive and distinct, $2-x_i=x_{d+1-i}$ and
+$\Var(x)=(1-d^{-2})/12$. The lower bound in \eqref{eq:gap} therefore
+is at least $343\,\tau/94208$ in every dimension $d\ge2$.
+The two tests thus differ even in the proportional limit, although
+the eigenvalues of their covariance matrices agree.
+
+\section{Where the ordering changes}\label{sec:small}
+
+The finite example uses a high noise level. In this section we first
+take the deterministic formula as given and then decrease $\tau$.
+We need no estimate that is uniform in $d$ for the convergence of a
+random predictor. The same calculation gives
+the leading threshold in noise when the number of training prompts is
+small relative to the parameter count.
+
+\begin{theorem}\label{th:small}
+Fix $\kappa,\alpha>0$, $\rho\ge0$ and a spectral distribution of mean
+one supported in $[0,L]$. As $\tau\downarrow0$, uniformly for distinct
+$x,z$ in $[0,L]$,
+\begin{equation}\label{eq:first}
+ \frac{K(x)-K(z)}{x-z}
+ =\frac{\rho-1-2\delta}{(1+\delta)^2}\,\tau+O(\tau^2).
+\end{equation}
+Hence for $\alpha>2$ the ordering reverses at sufficiently small $\tau$
+if $\rho>\rho_c=(\alpha+2)/(\alpha-2)$, and the conjectured ordering
+holds at sufficiently small $\tau$ if $\rho<\rho_c$. For
+$\alpha\le2$ the latter conclusion holds for every fixed $\rho$.
+\end{theorem}
+
+\begin{proof}
+Put $u=1/s$. Since $\tau\ge h\ge1/(s+L)$, $u\to0$.
+Then $h=u+O(u^2)$, $\theta=u+O(u^2)$, $A,b=1+O(u)$ and
+$\varepsilon=\delta u+O(u^2)$. Consequently
+\[
+ \tau=(1+\delta)u+O(u^2),\qquad
+ R=\frac{\rho-\delta}{1+\delta}+O(u).
+\]
+Use \eqref{eq:pair} and $(y_x-y_z)/(x-z)=u/[(1+ux)(1+uz)]$.
+In particular the error bound does not deteriorate for small
+eigenvalue spacings.
+\end{proof}
+
+To resolve the splitting near $\rho_c$, take $\alpha>2$, write
+$\delta_c=2/(\alpha-2)$ and set
+\[
+ x_*=\frac{\av{x^2}+(1-\delta_c)(\delta_c+1/(2\kappa))}{1+\delta_c}.
+\]
+For each fixed pair $x\ne z$, its unique local crossing near $\rho_c$
+is
+\begin{equation}\label{eq:critical}
+ \rho_{xz}(\tau)=\rho_c+\frac{x+z-2x_*}{1-2/\alpha}\,\tau+O(\tau^2).
+\end{equation}
+Indeed, for $m_2=\av{x^2}$, bounded support gives the convergent
+expansions $h=u-m_2u^2+O(u^3)$ and $\theta=u-2m_2u^2+O(u^3)$.
+Thus $b=1-u/\kappa+O(u^2)$ and
+\[
+ \delta(1-h)+t b\theta
+ =1+\delta-2(m_2+\delta+1/\kappa)u+O(u^2).
+\]
+At $\rho=\rho_c$, the numerator of $R$ is
+$1+\delta_c+2\delta_c u+O(u^2)$. Substitution in \eqref{eq:pair}
+gives $(2x_*-x-z)u+O(u^2)$ for its right-hand side.
+At $u=0$ the same expression is $(\rho-1-2\delta)/(1+\delta)$,
+with derivative $(1-2/\alpha)/(1+\delta_c)$ at $\rho_c$.
+Since $\partial_u\tau=1+\delta_c$ there, the analytic implicit
+function theorem first gives $u$ as a function of $\tau,\rho$ and
+then yields \eqref{eq:critical}.
+
+The leading threshold depends only on noise and context length.
+The second spectral moment and the size of the task pool enter the
+correction in \eqref{eq:critical}.
+
+\paragraph{An intermediate ordering.}
+At $\alpha=6$ and $\kappa=1$, take equally weighted eigenvalues
+$1/2,1,3/2$. For $\rho=2$ choose $s=24$ in the scalar equations.
+Then $\tau=h+\delta/s=60553/999600$. Direct substitution in
+\eqref{eq:quad} gives
+\[
+ 393<10^6[K(1)-K(1/2)]<394,\qquad
+ -445<10^6[K(3/2)-K(1)]<-444.
+\]
+The most costly direction is the one with intermediate training
+variance. Figure~\ref{fig:cross} keeps the training ratio fixed while
+varying the noise. At $\rho=2$ the signs are exact.
+
+\begin{figure}[!ht]
+\vspace{-6pt}
+\centering
+\includegraphics[width=.85\linewidth]{crossings.pdf}
+\caption{The differences for adjacent pairs have opposite signs in the
+shaded interval. The zeros near $1.954$ and $2.057$ are numerical
+solutions of \eqref{eq:fixed} and \eqref{eq:pair}.}
+\label{fig:cross}
+\end{figure}
+
+\clearpage
+\section{A sharp condition on context length}\label{sec:context}
+
+The expansion in Theorem~\ref{th:small} describes small $\tau$.
+For short contexts one can exclude reversal on the entire interval
+$0<\tau<1$.
+
+\begin{theorem}\label{th:context}
+Fix $\kappa>0$ and a bounded, nonconstant training spectrum of mean one.
+If $0<\alpha\le2$, then $K(x)<K(z)$ for every pair $x>z$ in the
+spectrum, every noise variance $\rho\ge0$ and every $0<\tau<1$.
+If $\alpha>2$, there are choices of $\rho$ and $\tau$ for which
+$K(x)>K(z)$ for every such pair.
+\end{theorem}
+
+\begin{proof}
+Suppose $\alpha\le2$. Then $\delta\ge(1+\rho)/2$. By
+\eqref{eq:pair}, the ordering holds strictly if $R\le0$. When $R>0$,
+the right-hand side of \eqref{eq:pair} is at most
+$(vb-\varepsilon)R-1$. This is negative for $\varepsilon\ge1/2$
+because $b\le1$ and $v=1-\varepsilon$.
+
+It remains to consider $R>0$ and $\varepsilon<1/2$.
+Put $w=\sigma h$ and $D_*=\delta(1-h)+t b\theta>0$.
+Cauchy--Schwarz and $\av{x}=1$ give
+\[
+ h^2=\left\langle \sqrt{x}\,\frac{\sqrt{x}}{x+s}\right\rangle^2
+ \le \av{x}\left\langle\frac{x}{(x+s)^2}\right\rangle
+ =\frac{\theta}{s}.
+\]
+Since $\theta\le h$, we have $b\ge(\kappa-h)/\kappa=A$.
+Consequently $t b\theta\ge v\sigma A s h^2=v w^2$.
+Use $vb-\varepsilon\le1-2\varepsilon$ and
+$\rho\le2\delta-1$ in \eqref{eq:R} to obtain
+\begin{align*}
+ D_*\big[(vb-\varepsilon)R-1\big]
+ &\le (1-2\varepsilon)(\delta-1+2\delta h)
+      -\delta(1-h)-v w^2\\
+ &= -1+2\varepsilon(1-\delta)
+      +(3-4\varepsilon)\varepsilon w-v w^2\\
+ &\le -1+\varepsilon+v(3\varepsilon w-w^2)
+ \le -1+\varepsilon+\tfrac94 v\varepsilon^2 .
+\end{align*}
+Here we used $\delta\ge1/2$, $\delta h=\varepsilon w$ and
+$3-4\varepsilon\le3v$. The last bound is negative because
+$v\varepsilon^2=\varepsilon(1-\varepsilon)\varepsilon\le1/8$.
+This proves the first assertion.
+
+If $\alpha>2$, choose any fixed $\rho>(\alpha+2)/(\alpha-2)$.
+The leading coefficient in \eqref{eq:first} is then positive.
+The uniform error bound gives a common interval of positive $\tau$
+on which every distinct pair reverses.
+\end{proof}
+
+\newpage
+\section{How many training prompts allow a complete reversal?}\label{sec:cut}
+
+Suppose the number of examples in a prompt and the size of the
+pretraining set are both fixed. Can increasing the label noise alone
+reverse the ordering of \emph{every} pair? For a covariance with distinct
+eigenvalues, there is an exact answer.
+
+\begin{theorem}\label{th:fixed}
+Let the $d\times d$ training covariance have $d\ge2$ distinct eigenvalues
+of mean one. Fix $\alpha,\kappa>0$ and $0<\tau<1$. There exists a noise
+variance $\rho\ge0$ for which $K(x)>K(z)$ whenever $x>z$ in the
+spectrum if and only if
+\begin{equation}\label{eq:cut}
+  \alpha>2\qquad\text{and}\qquad
+  \tau<\tau_*(\alpha):=\frac{\alpha-2}{2(\alpha-1)} .
+\end{equation}
+When \eqref{eq:cut} holds, every sufficiently large $\rho$ works.
+Otherwise the two largest eigenvalues $x>z$ satisfy $K(x)<K(z)$
+at every finite $\rho\ge0$.
+\end{theorem}
+
+For example, at context length $8d$ the cutoff is $3/7$. Changing
+the number of tasks in the training pool can change how much noise
+is needed. It has no effect on the cutoff.
+
+\begin{proof}
+First let $\rho$ tend to infinity. Since $s\ge\sigma>\delta=(1+\rho)/\alpha$,
+we have $y_x\to0$ uniformly on the spectrum. Hence $h,\theta\to0$
+and $b\to1$. From $1-\tau=(1-\varepsilon)(1-h)$ we obtain
+$\varepsilon\to\tau$. Dividing the numerator and denominator of
+\eqref{eq:R} by $\delta$ now gives $R\to\alpha-1$, since
+$t/\delta\to(1-\tau)/\tau$. Thus uniformly over distinct pairs,
+\[
+  \frac{v[K(x)-K(z)]}{y_x-y_z}\longrightarrow
+       (1-2\tau)(\alpha-1)-1 .
+\]
+This limit is positive precisely under \eqref{eq:cut}.
+
+For the converse take the two largest eigenvalues $x>z$ and set
+$Y=y_x+y_z$ and $B=vb(1-Y)-\varepsilon$.
+Only the largest eigenvalue lies above $z$, with weight $1/d\le1/2$.
+Consequently
+\[
+  2h\le Y,\qquad
+  \theta=\av{y(1-y)}\ge h(1-Y).
+\]
+Here $y$ denotes the variable $y_x$ under the spectral average.
+We may suppose $R>0$ and $B>0$, since otherwise the right-hand side of
+\eqref{eq:pair} is negative. Then $Y<1$ and
+\[
+ B\le v(1-2h)-\varepsilon=1-2\tau.
+\]
+In particular $\varepsilon\le\tau<1/2$.
+As $\sigma h\le sh\le\av{x}=1$, we have $2\delta h\le2\varepsilon<1$.
+Hence the numerator of $R$ is strictly less than $(\alpha-1)\delta$.
+The denominator is at least $\delta$, since
+\[
+ tb\theta\ge\sigma vb h(1-Y)\ge\sigma\varepsilon h=\delta h .
+\]
+Thus $0<R<\alpha-1$ and $BR<(1-2\tau)(\alpha-1)$.
+If \eqref{eq:cut} fails, then $BR<1$, even at equality in the
+cutoff. Equation~\eqref{eq:pair} finishes the proof.
+\end{proof}
+
+\newpage
+\subsection{Two limits of the criterion}
+
+In the proof, the two largest eigenvalues control the most difficult
+pair to reverse. A smaller pair can behave quite differently. Fix
+$\alpha=80$, $\kappa=1$ and $\tau=9/16$. The sample ratio is above
+$\tau_*(80)=39/79$. Consider the four training eigenvalues
+\[
+  \frac29,\qquad\frac23,\qquad\frac{10}{9},\qquad 2 .
+\]
+At $\rho=2/3$ the scale is $s=2/3$. Substituting into
+\eqref{eq:fixed} and \eqref{eq:q} gives
+\[
+ K(2/3)-K(2/9)=\frac{41}{840},\qquad
+ K(2)-K(10/9)=-\frac{157}{240}.
+\]
+Thus the bottom pair reverses while the top pair retains the conjectured
+order. Moreover, increasing the noise further eventually restores the
+order of the bottom pair as well. The limit in the proof of Theorem~\ref{th:fixed} is strictly negative.
+Already at $s=2$, which corresponds to $\rho=285/7$, direct
+substitution gives $K(2/3)-K(2/9)<0$.
+
+In fact the bottom pair must change order at least twice as $\rho$
+increases from zero. At $\rho=0$, if $R>0$ then
+\[
+ R\le \frac{2h-1}{1-h}\le\frac{2\tau-1}{1-\tau}=\frac27 .
+\]
+The bracket in \eqref{eq:pair} is at most one, so the bottom gap is
+negative. The same holds for $R\le0$. The solution $s$ varies
+continuously with $\rho$ by the strict monotonicity in the proof of
+Lemma~\ref{lem:quad}. The gap therefore has at least two zeros, with
+$0<\rho_1<2/3<\rho_2<285/7$.
+
+The weight at the top also matters. Keep the same $\alpha,\kappa,\tau$
+but replace the four eigenvalues by
+\[
+  \frac19,\qquad\frac{35}{27},\qquad\frac{35}{27},\qquad\frac{35}{27}.
+\]
+The mean is still one. At $\rho=26/9$ the scale is $s=7/9$ and
+\[
+ K(35/27)-K(1/9)=\frac{96}{833}>0 .
+\]
+There are only two distinct values, so this reverses the whole
+ordering above the cutoff. The upper value has weight $3/4$, and
+the inequality $2h\le Y$ fails. More generally the proof of
+Theorem~\ref{th:fixed} works for a finite distribution on at least two
+points whenever the mass at its largest point is at most $1/2$.
+
+\paragraph{Formal and numerical checks.}
+The Lean proofs start from the deterministic cost in \eqref{eq:q}.
+They cover bounded training spectra in Sections~\ref{sec:finite}--\ref{sec:context},
+including the local expansion \eqref{eq:critical} for each fixed pair.
+For simple empirical spectra they give the equivalence in
+Theorem~\ref{th:fixed}. Lean also checks the extension to a weighted spectrum and
+the two distinct zeros in the example above. An independent calculation
+using rational arithmetic differentiates \eqref{eq:fixed} directly.
+The plotted curves are numerical.
+
+\paragraph{Lean proofs and examples.} \href{https://github.com/SamPetkov/linear-icl-ordering}{\texttt{github.com/SamPetkov/linear-icl-ordering}}.
+
+\paragraph{AI assistance.}
+AI systems contributed to the mathematical arguments, Lean proofs,
+literature search, numerical checks and writing of this paper.
+
+\newpage\begin{thebibliography}{11}\setlength{\itemsep}{6pt}
+\bibitem{garg}
+S.~Garg, D.~Tsipras, P.~Liang and G.~Valiant.
+What can transformers learn in-context? A case study of simple function
+classes. \arx{2208.01066} (2022).
+
+\bibitem{raventos}
+A.~Ravent\'os, M.~Paul, F.~Chen and S.~Ganguli.
+Pretraining task diversity and the emergence of non-Bayesian in-context
+learning for regression. \arx{2306.15063} (2023).
+
+\bibitem{zhang}
+R.~Zhang, S.~Frei and P.~L.~Bartlett.
+Trained transformers learn linear models in-context.
+\arx{2306.09927} (2023).
+
+\bibitem{lu}
+Y.~M.~Lu, M.~I.~Letey, J.~A.~Zavatone-Veth, A.~Maiti and C.~Pehlevan.
+Asymptotic theory of in-context learning by linear attention.
+\arx{2405.11751} (2024).
+
+\bibitem{letey}
+M.~Letey, J.~A.~Zavatone-Veth, Y.~M.~Lu and C.~Pehlevan.
+\href{https://proceedings.iclr.cc/paper_files/paper/2026/file/d133e4b815a42d28dd3783b7bb2ae8d6-Paper-Conference.pdf}{Pretrain--test task alignment governs generalization in in-context learning}.
+ICLR (2026). See the conference version, pp.~5--6 and 28--30.
+
+\bibitem{hastie}
+T.~Hastie, A.~Montanari, S.~Rosset and R.~J.~Tibshirani.
+Surprises in high-dimensional ridgeless least squares interpolation.
+\arx{1903.08560} (2019).
+
+\bibitem{canatar}
+A.~Canatar, B.~Bordelon and C.~Pehlevan.
+Spectral bias and task-model alignment explain generalization in kernel
+regression and infinitely wide neural networks.
+\arx{2006.13198} (2020).
+
+\bibitem{ood}
+A.~Canatar, B.~Bordelon and C.~Pehlevan.
+Out-of-distribution generalization in kernel regression.
+\arx{2106.02261} (2021).
+
+\bibitem{trip}
+N.~Tripuraneni, B.~Adlam and J.~Pennington.
+Covariate shift in high-dimensional random feature regression.
+\arx{2111.08234} (2021).
+
+\bibitem{nonlinear}
+M.~Letey, A.~Rysmakhanov, Y.~M.~Lu, C.~Pehlevan and J.~Zavatone-Veth.
+What can linear attention learn from nonlinear teachers in-context?
+\arx{2610.10761} (2026).
+
+\bibitem{sequence}
+M.~Letey, Y.~M.~Lu, C.~Pehlevan and J.~Zavatone-Veth.
+Sequential correlations change in-context learning: effective context
+length and architectural mismatch. \arx{2607.03660} (2026).
+\end{thebibliography}
+\end{document}
