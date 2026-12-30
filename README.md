@@ -2,7 +2,7 @@
 
 Samuil Petkov · École normale supérieure, Université PSL · 30 December 2026
 
-[Paper, 10 pages](paper/main.pdf) · [LaTeX](paper/main.tex) · [Guide to the Lean proofs](proof/README.md) · [References](SOURCES.md)
+[Hexagon 2612.12606v1](https://hexagonmath.org/2612.12606v1) · [Paper, 10 pages](paper/main.pdf) · [LaTeX](paper/main.tex) · [Guide to the Lean proofs](proof/README.md) · [References](SOURCES.md)
 
 Suppose that a family of regression tasks varies most in one direction. Where should a test distribution put its largest variance? In the linear attention model studied here, matching the training distribution can give **higher** predicted error than assigning the same variances in reverse order.
 
